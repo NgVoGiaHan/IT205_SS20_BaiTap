@@ -12,7 +12,6 @@
 #    - Bẫy lỗi logic ẩn (Rút vốn): Khấu trừ đúng 10% phí giao dịch khi rút vốn, 
 #      đảm bảo chỉ trừ số lượng token yêu cầu trong quỹ hệ thống và tính toán đúng số thực nhận về ví.
 # ==============================================================================
-
 import logging
 
 # Cấu hình thư viện logging ghi file theo format chuẩn hệ thống
@@ -54,9 +53,13 @@ players = [
 def find_player_by_id(player_list: list, player_id: str) -> int:
     """
     [Helper Function] Tìm kiếm tuyển thủ theo ID.
-    @param player_list: Danh sách chứa các dictionary tuyển thủ.
-    @param player_id: Mã định danh tuyển thủ cần tìm.
-    @return: Vị trí index trong mảng nếu tìm thấy, ngược lại trả về -1.
+    
+    Args:
+        player_list (list): Danh sách chứa các dictionary tuyển thủ.
+        player_id (str): Mã định danh tuyển thủ cần tìm.
+        
+    Returns:
+        int: Vị trí index trong mảng nếu tìm thấy, ngược lại trả về -1.
     """
     standard_id = player_id.strip().upper()
     for index, player in enumerate(player_list):
@@ -67,9 +70,15 @@ def find_player_by_id(player_list: list, player_id: str) -> int:
 def calc_actual_withdrawal(withdraw_amount: int) -> float:
     """
     [Helper Function] Tính số token thực nhận sau khi trừ phí giao dịch 10%.
-    @param withdraw_amount: Số token muốn rút (phải là số nguyên dương).
-    @return: Số token thực nhận sau khi khấu trừ.
-    @raise ValueError: Nếu số token rút không hợp lệ (<= 0).
+    
+    Args:
+        withdraw_amount (int): Số token muốn rút.
+        
+    Returns:
+        float: Số token thực nhận sau khi khấu trừ.
+        
+    Raises:
+        ValueError: Nếu số token rút không hợp lệ (<= 0).
     """
     if withdraw_amount <= 0:
         raise ValueError("Số token rút phải là số nguyên dương.")
@@ -131,8 +140,9 @@ def invest_tokens(player_list: list) -> None:
             logging.warning("Invalid token input while investing")
 
     target_player["fan_tokens"] = target_player.get("fan_tokens", 0) + amount
+    player_name = target_player.get("name", "Unknown")
     print(f"\nThành công: Đã đầu tư {amount} token vào tuyển thủ {target_player['player_id']}.")
-    print(f"Số Fan Token hiện tại của {target_player['name']}: {target_player['fan_tokens']:,}")
+    print(f"Số Fan Token hiện tại của {player_name}: {target_player['fan_tokens']:,}")
     logging.info(f"Invested {amount} tokens into {target_player['player_id']}")
 
 def withdraw_tokens(player_list: list) -> None:
@@ -158,25 +168,26 @@ def withdraw_tokens(player_list: list) -> None:
                 continue
             break
         except ValueError:
-            print("\nSố token rút phải là số nguyên thực tế. Vui lòng nhập lại.")
+            print("\nSố token rút phải là số nguyên dương. Vui lòng nhập lại.")
 
     if amount > current_tokens:
         print("\nKhông thể rút. Số token muốn rút vượt quá số Fan Token hiện có.")
-        print(f"Fan Token hiện có của {target_player['name']}: {current_tokens:,}")
+        print(f"Fan Token hiện có của {target_player.get('name', 'Unknown')}: {current_tokens:,}")
         logging.warning("Withdraw failed - Amount exceeds current fan tokens")
         return
 
-    # Sử dụng helper function tính tiền thực nhận sau phí 10%
+    # Áp dụng hàm tính toán thực nhận và bẫy lỗi logic rút vốn
     actual_received = calc_actual_withdrawal(amount)
-    fee = amount - actual_received
+    fee = float(amount - actual_received)
     
-    # Khấu trừ trực tiếp vào hệ thống dữ liệu tuyển thủ
+    # Khấu trừ chính xác số lượng token yêu cầu khỏi quỹ hệ thống
     target_player["fan_tokens"] = current_tokens - amount
+    player_name = target_player.get("name", "Unknown")
     
     print(f"\nThành công: Đã rút {amount} token khỏi tuyển thủ {target_player['player_id']}.")
     print(f"Phí giao dịch 10%: {fee:.1f} token")
     print(f"Số token thực nhận về ví: {actual_received:.1f} token")
-    print(f"Fan Token còn lại của {target_player['name']}: {target_player['fan_tokens']:,}")
+    print(f"Fan Token còn lại của {player_name}: {target_player['fan_tokens']:,}")
     logging.info(f"Withdrawn {amount} tokens from {target_player['player_id']}. Actual received: {actual_received}")
 
 def update_form(player_list: list) -> None:
@@ -203,7 +214,8 @@ def update_form(player_list: list) -> None:
             print("\nHệ số phong độ phải là số thực. Vui lòng nhập lại.")
 
     target_player["form_multiplier"] = new_multiplier
-    print(f"\nThành công: Đã cập nhật hệ số phong độ cho {target_player['name']}.")
+    player_name = target_player.get("name", "Unknown")
+    print(f"\nThành công: Đã cập nhật hệ số phong độ cho {player_name}.")
     print(f"Hệ số mới: x{new_multiplier:.1f}")
     logging.info(f"Updated form multiplier for {target_player['player_id']} to {new_multiplier}")
 
@@ -233,13 +245,14 @@ def calculate_match_points(player_list: list) -> None:
     multiplier = target_player.get("form_multiplier", 1.0)
     earned_points = base_points * multiplier
     target_player["match_points"] = target_player.get("match_points", 0) + int(earned_points)
+    player_name = target_player.get("name", "Unknown")
     
-    print(f"\n>> Tuyển thủ {target_player['name']} nhận được {int(earned_points)} điểm (Hệ số x{multiplier:.1f}).")
+    print(f"\n>> Tuyển thủ {player_name} nhận được {int(earned_points)} điểm (Hệ số x{multiplier:.1f}).")
     print(f"Tổng điểm: {target_player['match_points']:,}")
-    logging.info(f"Added {earned_points} match points to {target_player['player_id']}")
+    logging.info(f"Added {int(earned_points)} match points to {target_player['player_id']}")
 
 def main() -> None:
-    """Hàm khởi chạy điều khiển cấu trúc luồng menu chương trình"""
+    """Hàm khởi chạy điều khiển cấu trúc luồng menu chương trình chính"""
     while True:
         print("\n===== HỆ THỐNG RIKKEI ESPORTS FANTASY =====")
         print("1. Xem Sàn Giao Dịch Tuyển Thủ")
@@ -252,7 +265,6 @@ def main() -> None:
         
         choice = input("Chọn chức năng (1-6): ").strip()
         
-        # Sử dụng cấu trúc rẽ nhánh mặc định case theo yêu cầu
         match choice:
             case "1":
                 display_market(players)

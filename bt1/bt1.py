@@ -1,68 +1,63 @@
-# 1. Lỗi ZeroDivisionError: Do trong toán học không thể chia cho 0. Khi chạy đến 
-#    ShowMaker có Deaths = "0", phép toán (15 + 10) / 0 kích hoạt ngoại lệ này.
-#    Vì code cũ không bẫy lỗi bằng try...except nên chương trình bị sập luôn, 
-#    khiến tuyển thủ phía sau không được xử lý.
-# 2. Lỗi xảy ra với Chovy nếu xóa ShowMaker: Sẽ báo lỗi ValueError. Vì mạng chết
-#    của Chovy bị điền nhầm thành chữ "ba", hàm int("ba") không thể chuyển đổi 
-#    chuỗi ký tự chữ thành số nguyên được.
-# 3. Đổi tên biến theo Clean Code (Self-documenting):
-#    - ds -> player_list (Danh sách tuyển thủ)
-#    - x  -> player (Vòng lặp duyệt từng tuyển thủ)
-#    - n  -> name (Tên tuyển thủ)
-#    - k  -> kills (Số mạng hạ gục)
-#    - d  -> deaths (Số mạng nằm xuống)
-#    - a  -> assists (Số mạng hỗ trợ)
-# 4. Lợi ích tách hàm calculate_kda (Nguyên tắc DRY): giúp tái sử dụng code ở nơi 
-#    khác mà không cần viết lại công thức, dễ bảo trì khi ban tổ chức đổi công thức 
-#    tính, giúp cấu trúc hàm chính sạch sẽ và rõ ràng hơn.
 
-tournament_data = [
-    ("Faker", "10", "2", "8"),
-    ("ShowMaker", "15", "0", "10"),
-    ("Chovy", "12", "ba", "5"),
-    ("Viper", "8", "1", "7")
+"""
+1. Lỗi "ZeroDivisionError: division by zero" xảy ra vì tuyển thủ ShowMaker 
+   có số mạng nằm xuống bằng 0 (Deaths = 0). Khi ép kiểu int("0") và đưa vào 
+   mẫu số của phép tính KDA, Python gặp phép chia cho số 0 nên lập tức văng lỗi và sập app.
+
+2. Nếu xóa ShowMaker, khi chạy đến Chovy chương trình sẽ văng lỗi "ValueError". 
+   Vì số mạng chết của Chovy là chữ 'ba', hàm int('ba') không thể ép một chuỗi 
+   chữ thành số nguyên được.
+
+3. Đánh giá đặt tên biến: Cách đặt tên ds, x, n, k, d, a quá tối nghĩa, khó đọc.
+   - Sửa lại theo Clean Code:
+     + ds -> player_list (hoặc data)
+     + x  -> player
+     + n  -> name
+     + k  -> kills
+     + d  -> deaths
+     + a  -> assists
+
+4. Lợi ích của việc tách hàm calculate_kda theo nguyên tắc DRY:
+   - Giúp code gọn gàng, dễ quản lý và bảo trì. 
+   - Có thể tái sử dụng hàm này ở nhiều nơi khác trong hệ thống (như bảng xếp hạng, 
+     hồ sơ cá nhân) mà không cần phải viết lại công thức tính toán nhiều lần.
+"""
+
+player_stats = [
+    ("Faker", "10", "2", "8"),      
+    ("ShowMaker", "15", "0", "10"), 
+    ("Chovy", "12", "ba", "5")      
 ]
 
 def calculate_kda(kills, deaths, assists):
-    """
-    Hàm chuyên biệt để ép kiểu dữ liệu và tính toán chỉ số KDA.
-    """
     int_kills = int(kills)
     int_deaths = int(deaths)
     int_assists = int(assists)
     
-    if int_deaths == 0:
-        raise ZeroDivisionError
-        
     return (int_kills + int_assists) / int_deaths
 
-def process_tournament_stats(player_list):
-    """
-    Hàm duyệt danh sách tuyển thủ và in kết quả ra màn hình.
-    Sử dụng try...except để hệ thống không bị sập giữa chừng.
-    """
+
+def bxh_kda(data_list):
     print("--- BẢNG XẾP HẠNG KDA ---")
     
-    for player in player_list:
+    for player in data_list:
         name = player[0]
         kills = player[1]
         deaths = player[2]
         assists = player[3]
         
         try:
-            # Gọi hàm tính KDA
             kda = calculate_kda(kills, deaths, assists)
-            print(f"Tuyển thủ {name} có chỉ số KDA là: {kda:.1f}")
+            print(f"Tuyển thủ {name} có chỉ số KDA là: {kda}")
             
         except ZeroDivisionError:
-            print(f"[{name}]: KDA Hoàn hảo (Perfect Game)!")
+            print(f"Tuyển thủ {name}: KDA Hoàn hảo (Perfect Game)!")
             continue
             
         except ValueError:
-            print(f"[{name}]: Lỗi dữ liệu không hợp lệ!")
+            print(f"Tuyển thủ {name}: Lỗi dữ liệu không hợp lệ!")
             continue
-            
+
     print("--- HOÀN TẤT ---")
 
-
-process_tournament_stats(tournament_data)
+bxh_kda(player_stats)
